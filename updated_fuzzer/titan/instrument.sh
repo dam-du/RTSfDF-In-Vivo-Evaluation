@@ -9,6 +9,8 @@ set -x
 # - env PROGRAM: name of program to run (should be found in $OUT)
 # - env OUT: path to directory where artifacts are stored
 # - env CFLAGS and CXXFLAGS must be set to link against Magma instrumentation
+# - env BUG: (optional) bug id to direct towards, e.g. AAH001.
+#            Unset or "ALL" -> target every MAGMA_LOG canary (original behavior).
 ##
 
 export LIBS="$LIBS -l:driver.o -lstdc++"
@@ -41,11 +43,33 @@ export LIBS="$LIBS -l:driver.o -lstdc++"
 		pushd $TARGET/repo
 	fi
 
-	echo "targets"
-	grep -nr MAGMA_LOG | cut -f1,2 -d':' | grep -v ".orig:"  | grep -v "Binary file" > $OUT/cstest.txt
+	# Titan (like Beacon) derives its targets from Magma's MAGMA_LOG canaries in
+	# the source, NOT from patch files. Each canary carries its bug id as a
+	# quoted string argument (e.g. MAGMA_LOG("AAH001", cond);), so we can filter
+	# by $BUG BEFORE cutting the line down to file:line.
+	echo "targets (BUG='${BUG:-ALL}')"
+	if [ -z "$BUG" ] || [ "$BUG" = "ALL" ]; then
+		# Target ALL bugs (original behavior)
+		grep -nr MAGMA_LOG | grep -v ".orig:" | grep -v "Binary file" \
+			| cut -f1,2 -d':' > $OUT/cstest.txt
+	else
+		# Target a single bug: keep only canaries whose id matches $BUG.
+		# -w matches AAH001 as a whole token; tighten to grep "\"$BUG\"" if
+		# your canaries always quote the id.
+		grep -nr MAGMA_LOG | grep -v ".orig:" | grep -v "Binary file" \
+			| grep -w "$BUG" | cut -f1,2 -d':' > $OUT/cstest.txt
+	fi
 
 	cat $OUT/cstest.txt
 )
+
+# Main-scope guard (must be OUTSIDE the subshell above: an `exit` inside a
+# `( )` block only leaves the subshell, and this script has `set -e` disabled).
+if [ ! -s "$OUT/cstest.txt" ]; then
+	echo "[!] cstest.txt EMPTY — no MAGMA_LOG site matched BUG='$BUG'"
+	echo "    Check with:  grep -rn MAGMA_LOG \$TARGET/repo | grep -w \"\$BUG\""
+	exit 1
+fi
 
 (
 	echo "## Build by Titan"

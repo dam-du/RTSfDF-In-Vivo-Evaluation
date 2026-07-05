@@ -34,18 +34,27 @@ export LIBS="$LIBS -l:driver.o -lstdc++"
 
 (
 	echo "## Get Target"
-
 	if [[ $TARGET = *sqlite3* ]]; then
 		pushd $TARGET/work
 	else
 		pushd $TARGET/repo
 	fi
-
-	echo "targets"
-	grep -nr MAGMA_LOG | cut -f1,2 -d':' | grep -v ".orig:"  | grep -v "Binary file" > $OUT/cstest.txt
-
+	echo "targets (BUG='${BUG:-ALL}')"
+	if [ -z "$BUG" ] || [ "$BUG" = "ALL" ]; then
+		grep -nr MAGMA_LOG | grep -v ".orig:" | grep -v "Binary file" \
+			| cut -f1,2 -d':' > $OUT/cstest.txt
+	else
+		grep -nr MAGMA_LOG | grep -v ".orig:" | grep -v "Binary file" \
+			| grep -w "$BUG" | cut -f1,2 -d':' > $OUT/cstest.txt
+	fi
 	cat $OUT/cstest.txt
 )
+
+# empty-target guard (outside the subshell so exit actually stops the script)
+if [ ! -s "$OUT/cstest.txt" ]; then
+	echo "[!] cstest.txt EMPTY — no MAGMA_LOG matched BUG='$BUG'"
+	exit 1
+fi
 
 (
 	echo "## Build by Beacon"
