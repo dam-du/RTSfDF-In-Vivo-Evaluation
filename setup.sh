@@ -9,4 +9,4 @@ git checkout aflgo
 
 cd ..
 rm -rf magma/fuzzers/aflgo
-cp updated_fuzzer/* magma/fuzzers/
+cp -a updated_fuzzer/* magma/fuzzers/
