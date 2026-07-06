@@ -8,7 +8,7 @@ git fetch
 git checkout aflgo
 
 cd ..
-rm -rf magma/fuzzers/aflgo
+# rm -rf magma/fuzzers/aflgo
 cp -a updated_fuzzer/* magma/fuzzers/
 
 rm magma/tools/captain/build.sh
