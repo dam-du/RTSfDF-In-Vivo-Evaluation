@@ -4,9 +4,10 @@ set -e
 ##
 # Pre-requirements:
 # - env FUZZER: path to fuzzer work dir
+#
+# Titan vendors its prebuilt binaries in-tree; Beacon does not, so we clone the
+# artifact and build precondInfer/Ins from source in build.sh.
 ##
 
-# The Beacon repo (cloned from https://github.com/5hadowblad3/Beacon_artifact)
-# should already be vendored at $FUZZER/repo. The binaries it produces should
-# live under $FUZZER/repo/prototype/ (precondInfer, Ins, afl-fuzz, afl-llvm-rt.o),
-# mirroring the layout used by the Titan plugin.
+git clone https://github.com/5hadowblad3/Beacon_artifact.git "$FUZZER/repo"
+git -C "$FUZZER/repo" checkout master

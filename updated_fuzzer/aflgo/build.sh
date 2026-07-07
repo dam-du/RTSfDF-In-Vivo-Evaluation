@@ -4,6 +4,11 @@ set -e
 ##
 # Pre-requirements:
 # - env FUZZER: path to fuzzer work dir
+# - env OUT:    path to directory where artifacts are stored
+# - env CXXFLAGS: set by Magma
+#
+# Compiles AFLGo's three components against the LLVM 11 installed in preinstall.sh
+# (bottom half of aflgo/build.sh), then builds the AFL driver object.
 ##
 
 if [ ! -d "$FUZZER/repo" ]; then
@@ -11,14 +16,15 @@ if [ ! -d "$FUZZER/repo" ]; then
     exit 1
 fi
 
-export CC=clang
-export CXX=clang++
+export AFLGO="$FUZZER/repo"
+export CC="$(which clang)"
+export CXX="$(which clang++)"
+export LLVM_CONFIG="$(which llvm-config)"
 
-pushd $FUZZER/repo
-make clean all
-pushd llvm_mode; make clean all; popd
-pushd distance_calculator; cmake -G Ninja ./; cmake --build ./; popd
+pushd "$AFLGO/afl-2.57b";               make clean all;       popd
+pushd "$AFLGO/instrument";              make clean all;       popd
+pushd "$AFLGO/distance/distance_calculator"; cmake ./; cmake --build ./; popd
 
-# compile afl_driver.cpp
-"./afl-clang-fast++" $CXXFLAGS -std=c++11 -c "afl_driver.cpp" -fPIC -o "$OUT/afl_driver.o"
-popd
+# afl_driver.o, compiled with AFLGo's afl-clang-fast++ (persistent-mode driver).
+"$AFLGO/instrument/afl-clang-fast++" $CXXFLAGS -std=c++11 -c \
+    "$AFLGO/afl_driver.cpp" -fPIC -o "$OUT/afl_driver.o"

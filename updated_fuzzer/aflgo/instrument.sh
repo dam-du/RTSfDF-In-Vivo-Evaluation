@@ -3,101 +3,98 @@ set -e
 
 ##
 # Pre-requirements:
-# - env FUZZER: path to fuzzer work dir
-# - env TARGET: path to target work dir
-# - env MAGMA: path to Magma support files
-# - env BUG: bug patch name to be directed towards
-# - env OUT: path to directory where artifacts are stored
-# - env CFLAGS and CXXFLAGS must be set to link against Magma instrumentation
+# - env FUZZER:  path to fuzzer work dir
+# - env TARGET:  path to target work dir
+# - env MAGMA:   path to Magma support files
+# - env OUT:     path to directory where artifacts are stored
+# - env CFLAGS / CXXFLAGS: set by Magma to link against Magma instrumentation
+#
+# AFLGo is compiler-wrapper based (unlike Titan/Beacon, which extract bitcode),
+# so this mirrors Magma's stock afl/instrument.sh and adds AFLGo's two-pass
+# distance workflow:
+#   1. Build with aflgo-clang + -targets/-outdir/-flto/save-temps  -> CG + CFGs
+#   2. gen_distance_fast.py                                        -> distance.cfg.txt
+#   3. Rebuild with -distance                                      -> directed binary
+#
+# TARGETS = every Magma canary site (MAGMA_LOG), as basename:line, which is the
+# form AFLGo matches against.
+#
+# NOTE ON MULTI-PROGRAM TARGETS (libtiff, libxml2, openssl, php, poppler):
+#   Distance is generated once, for PROGRAMS[0]. Because Magma's bugs live in the
+#   shared library (not the harnesses), the library BB distances are stable across
+#   harnesses, so this is a sound default. For per-harness-exact directedness on
+#   the secondary programs you'd build each program separately with its own
+#   distance file (as Titan does via build_targets/ overrides). See README.md.
 ##
 
-export CC="$FUZZER/repo/afl-clang-fast"
-export CXX="$FUZZER/repo/afl-clang-fast++"
-export AS="$FUZZER/repo/afl-as"
-
+export AFLGO="$FUZZER/repo"
+export CC="$AFLGO/instrument/aflgo-clang"
+export CXX="$AFLGO/instrument/aflgo-clang++"
 export LIBS="$LIBS -l:afl_driver.o -lstdc++"
+
+TMP_DIR="$OUT/aflgo-temp"
+mkdir -p "$TMP_DIR"
 
 "$MAGMA/build.sh"
 
-# Setup directory containing all temporary files for AFLgo
-export TMP_DIR=$OUT/temp
-mkdir -p $TMP_DIR
-
-# Set targets
-# Download commit-analysis tool
-wget -P $TMP_DIR/ https://raw.githubusercontent.com/jay/showlinenum/develop/showlinenum.awk
-chmod +x $TMP_DIR/showlinenum.awk
-
-# Generate BBtargets $BUG.patch
-# cat $TARGET/patches/bugs/$BUG.patch |  $TMP_DIR/showlinenum.awk show_header=0 path=1 | grep --color=never -e "\.[ch]:[0-9]*:+" -e "\.cpp:[0-9]*:+" -e "\.cc:[0-9]*:+" | cut -d+ -f1 | rev | cut -c2- | rev > $TMP_DIR/BBtargets.txt
-if [ -z "$BUG" ] || [ "$BUG" = "ALL" ]; then
-    # Target ALL bugs
-    > $TMP_DIR/BBtargets.txt
-    for patch in $TARGET/patches/bugs/*.patch; do
-        cat "$patch" | \
-            $TMP_DIR/showlinenum.awk show_header=0 path=1 | \
-            grep --color=never -e "\.[ch]:[0-9]*:+" -e "\.cpp:[0-9]*:+" -e "\.cc:[0-9]*:+" | \
-            cut -d+ -f1 | rev | cut -c2- | rev >> $TMP_DIR/BBtargets.txt
-    done
-    sort -u $TMP_DIR/BBtargets.txt -o $TMP_DIR/BBtargets.txt
-else
-    # Original single-bug behavior
-    cat $TARGET/patches/bugs/$BUG.patch | \
-        $TMP_DIR/showlinenum.awk show_header=0 path=1 | \
-        grep --color=never -e "\.[ch]:[0-9]*:+" -e "\.cpp:[0-9]*:+" -e "\.cc:[0-9]*:+" | \
-        cut -d+ -f1 | rev | cut -c2- | rev > $TMP_DIR/BBtargets.txt
+# ---- Extract target locations (Magma canary sites) ----
+(
+    pushd "$TARGET/repo"
+    grep -rn MAGMA_LOG | cut -f1,2 -d':' | grep -v "\.orig:" | grep -v "Binary file" \
+        | rev | cut -d'/' -f1 | rev | sort -u > "$TMP_DIR/BBtargets.txt"
+    popd
+)
+if [ ! -s "$TMP_DIR/BBtargets.txt" ]; then
+    echo "No targets extracted -- nothing to instrument."; exit 1
 fi
 
-# Set aflgo-instrumentation flags
-export COPY_CFLAGS=$CFLAGS
-export COPY_CXXFLAGS=$CXXFLAGS
-export ADDITIONAL="-targets=$TMP_DIR/BBtargets.txt -outdir=$TMP_DIR -flto -fuse-ld=gold -Wl,-plugin-opt=save-temps"
-export CFLAGS="$CFLAGS $ADDITIONAL"
-export CXXFLAGS="$CXXFLAGS $ADDITIONAL"
-export RANLIB="/usr/bin/llvm-ranlib"
+# AFLGo's distance calculator asserts (splits.size()==2 in distance.bin.cc) when
+# there is exactly ONE target: its callgraph.distance line comes out without a
+# distance field, so the comma-split yields 1 token instead of 2. Guard against
+# it by ensuring at least two target lines. Duplicating a line is a no-op for the
+# resulting distances, and keeps AFLGo on its well-tested multi-target path.
+# This matters for any single-target build (e.g. a Magma target with one canary
+# site, or the per-bug campaign mode).
+if [ "$(wc -l < "$TMP_DIR/BBtargets.txt")" -lt 2 ]; then
+    echo "[!] Single target detected -- duplicating it to avoid AFLGo's single-target assertion"
+    head -n 1 "$TMP_DIR/BBtargets.txt" >> "$TMP_DIR/BBtargets.txt"
+fi
 
-# Build target in order to generate CG and CFGs
+echo "Targets:"; cat "$TMP_DIR/BBtargets.txt"
+
+source "$TARGET/configrc"
+COPY_CFLAGS="$CFLAGS"
+COPY_CXXFLAGS="$CXXFLAGS"
+
+# ---- PASS 1: generate call graph + control-flow graphs ----
+ADDITIONAL="-targets=$TMP_DIR/BBtargets.txt -outdir=$TMP_DIR -flto -fuse-ld=gold -Wl,-plugin-opt=save-temps"
+export CFLAGS="$COPY_CFLAGS $ADDITIONAL"
+export CXXFLAGS="$COPY_CXXFLAGS $ADDITIONAL"
 "$TARGET/build.sh"
 
-echo "BBtargets contents:"
-cat $TMP_DIR/BBtargets.txt
+# de-duplicate the pass-emitted metadata
+if [ -f "$TMP_DIR/BBnames.txt" ]; then
+    rev "$TMP_DIR/BBnames.txt" | cut -d: -f2- | rev | sort -u > "$TMP_DIR/BBnames2.txt"
+    mv "$TMP_DIR/BBnames2.txt" "$TMP_DIR/BBnames.txt"
+fi
+[ -f "$TMP_DIR/BBcalls.txt" ] && sort -u "$TMP_DIR/BBcalls.txt" -o "$TMP_DIR/BBcalls.txt"
 
-# Test whether CG/CFG extraction was successful
-echo "Dot-file number: $(ls $TMP_DIR/dot-files | wc | awk '{print $1}')" 
-
-echo "Function targets"
-cat $TMP_DIR/Ftargets.txt
-if [[ ! -s $TMP_DIR/Ftargets.txt ]]; then
-	echo "Empty Ftargets.txt"
-	echo "Aborting..."
-	exit 1
+# ---- Compute distances (representative program; see multi-program note above) ----
+DIST_PROG="${PROGRAMS[0]}"
+echo "[+] Generating distance for $DIST_PROG"
+if ! "$AFLGO/distance/gen_distance_fast.py" "$OUT" "$TMP_DIR" "$DIST_PROG"; then
+    echo "===== step1.log ====="; cat "$TMP_DIR/step1.log" || echo "(step1.log missing)"
+    echo "===== step2.log ====="; cat "$TMP_DIR/step2.log" || echo "(step2.log missing)"
+    echo "===== TMP_DIR listing ====="; ls -la "$TMP_DIR"
+    exit 1
 fi
 
-# Clean up
-cat $TMP_DIR/BBnames.txt | rev | cut -d: -f2- | rev | sort | uniq > $TMP_DIR/BBnames2.txt && mv $TMP_DIR/BBnames2.txt $TMP_DIR/BBnames.txt
-cat $TMP_DIR/BBcalls.txt | sort | uniq > $TMP_DIR/BBcalls2.txt && mv $TMP_DIR/BBcalls2.txt $TMP_DIR/BBcalls.txt
-
-# Generate distance
-if [[ $TARGET = *poppler* ]]; then
-	build_dir="$TARGET/work/poppler"
-else
-	build_dir="$TARGET/repo"
+if [ ! -s "$TMP_DIR/distance.cfg.txt" ]; then
+    echo "distance.cfg.txt was not produced -- check pass-1 CFG output."; exit 1
 fi
-# $AFLGO/scripts/genDistance.sh is the original, but significantly slower, version
-source "$TARGET/configrc"
-P="${PROGRAMS[@]}" #TODO: Iterate over programs
-$FUZZER/repo/scripts/genDistance.sh $build_dir $TMP_DIR $P
 
-# Check distance file
-echo "Distance values:"
-head -n5 $TMP_DIR/distance.cfg.txt
-echo "..."
-tail -n5 $TMP_DIR/distance.cfg.txt
-
-
-# Instrument subject
-export CFLAGS="$COPY_CFLAGS -distance=$TMP_DIR/distance.cfg.txt"
-export CXXFLAGS="$COPY_CXXFLAGS -distance=$TMP_DIR/distance.cfg.txt"
-
-# Clean and build subject with distance instrumentation 
+# ---- PASS 2: bake distances into the final binaries ----
+ADDITIONAL="-distance=$TMP_DIR/distance.cfg.txt"
+export CFLAGS="$COPY_CFLAGS $ADDITIONAL"
+export CXXFLAGS="$COPY_CXXFLAGS $ADDITIONAL"
 "$TARGET/build.sh"

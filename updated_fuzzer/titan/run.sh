@@ -24,5 +24,5 @@ if [[ $TARGET = *openssl* || $TARGET = *lua* || $TARGET = *libpng* ]]; then
 	FUZZ_TIMEOUT="-t 1000+"
 fi
 
-"$FUZZER/repo/prototype/afl-fuzz" -m 100M $FUZZ_TIMEOUT -i "$TARGET/corpus/$PROGRAM" -o "$SHARED/findings" -s "$OUT/output-$PROGRAM/bug_conf_cluster" -k "$OUT/output-$PROGRAM/bug_over_cluster" \
+AFL_I_DONT_CARE_ABOUT_MISSING_CRASHES=1 "$FUZZER/repo/prototype/afl-fuzz" -m 100M $FUZZ_TIMEOUT -i "$TARGET/corpus/$PROGRAM" -o "$SHARED/findings" -s "$OUT/output-$PROGRAM/bug_conf_cluster" -k "$OUT/output-$PROGRAM/bug_over_cluster" \
     $FUZZARGS -- "$OUT/$PROGRAM" $ARGS 2>&1
