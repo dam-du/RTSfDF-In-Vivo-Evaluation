@@ -26,7 +26,7 @@ mkdir -p /opt/llvm-src && cd /opt/llvm-src
 for comp in llvm clang compiler-rt; do
     wget -q -O "$comp-11.0.0.src.tar.xz" \
         "https://github.com/llvm/llvm-project/releases/download/llvmorg-11.0.0/$comp-11.0.0.src.tar.xz"
-    tar -xf "$comp-11.0.0.src.tar.xz"
+    tar --no-same-owner -xf "$comp-11.0.0.src.tar.xz"
     mv "$comp-11.0.0.src" "$comp"
 done
 
