@@ -1,0 +1,22 @@
+--- a/instrument.sh
++++ b/instrument.sh
+@@ -61,4 +61,19 @@
+ 
++		cp ../cstest.txt targets.txt
++		shopt -s nullglob
++		txts=("$TARGET"/*.txt)
++		shopt -u nullglob
++		if (( ${#txts[@]} > 1 )); then
++			matches=()
++			for f in "${txts[@]}"; do
++				[[ $(basename "$f" .txt) =~ (^|[^[:alnum:]])${p}([^[:alnum:]]|$) ]] && matches+=("$f")
++			done
++			txts=("${matches[@]}")
++		fi
++		(( ${#txts[@]} <= 1 )) || { echo "Ambiguous .txt files for $p" >&2; exit 1; }
++		if (( ${#txts[@]} )); then
++			tr -d '\r' < "${txts[0]}" | grep '^[^#[:space:]]' >> targets.txt || exit 1
++		fi
+ 		echo "[+] precondInfer"
+-		$FUZZER/repo/prototype/precondInfer $p.bc --target-file=../cstest.txt --join-bound=1 > log_precond.txt 2>&1
++		$FUZZER/repo/prototype/precondInfer $p.bc --target-file=targets.txt --join-bound=1 > log_precond.txt 2>&1

@@ -1,0 +1,28 @@
+--- a/instrument.sh
++++ b/instrument.sh
+@@ -61,4 +61,21 @@
+ 
++		shopt -s nullglob
++		txts=("$TARGET"/*.txt)
++		shopt -u nullglob
++		if (( ${#txts[@]} > 1 )); then
++			matches=()
++			for f in "${txts[@]}"; do
++				[[ $(basename "$f" .txt) =~ (^|[^[:alnum:]])${p}([^[:alnum:]]|$) ]] && matches+=("$f")
++			done
++			txts=("${matches[@]}")
++		fi
++		(( ${#txts[@]} == 1 )) || { echo "Expected exactly one .txt for $p" >&2; exit 1; }
++		cp -- "${txts[0]}" targets.txt
++		empty=0
++		grep -q '^[[:space:]]*[^#[:space:]]' targets.txt || empty=1
++		rm -f transed.bc
+ 		echo "[+] precondInfer"
+-		$FUZZER/repo/prototype/precondInfer $p.bc --target-file=../cstest.txt --join-bound=1 > log_precond.txt 2>&1
++		$FUZZER/repo/prototype/precondInfer $p.bc --target-file=targets.txt --join-bound=1 > log_precond.txt 2>&1 || { ((empty)) && test -s transed.bc; }
++		test -s transed.bc
++		if ((empty)); then printf '[]\n' > range_res.txt; fi
+ 		
+@@ -66,2 +83,3 @@
+ 		$FUZZER/repo/prototype/Ins -output=$folder/fuzz.bc -afl -res=$folder -log=log_Ins.txt -load=$folder/range_res.txt $folder/transed.bc
++		if ((empty)); then : > bug_conf_cluster; : > bug_over_cluster; fi

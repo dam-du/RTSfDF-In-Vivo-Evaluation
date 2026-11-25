@@ -1,0 +1,15 @@
+--- a/instrument.sh
++++ b/instrument.sh
+@@ -62,3 +62,7 @@
+ 		echo "[+] precondInfer"
+-		$FUZZER/repo/prototype/precondInfer $p.bc --target-file=../cstest.txt --join-bound=1 > log_precond.txt 2>&1
++		: > notargets.txt
++		rm -f transed.bc
++		$FUZZER/repo/prototype/precondInfer $p.bc --target-file=notargets.txt --join-bound=1 > log_precond.txt 2>&1 || true
++		test -s transed.bc
++		printf '[]\n' > range_res.txt
+ 		
+@@ -66,2 +70,4 @@
+ 		$FUZZER/repo/prototype/Ins -output=$folder/fuzz.bc -afl -res=$folder -log=log_Ins.txt -load=$folder/range_res.txt $folder/transed.bc
++		: > bug_conf_cluster
++		: > bug_over_cluster 

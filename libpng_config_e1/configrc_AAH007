@@ -1,2 +1,0 @@
-PROGRAMS=(libpng_read_fuzzer)
-PATCHES="AAH007"
