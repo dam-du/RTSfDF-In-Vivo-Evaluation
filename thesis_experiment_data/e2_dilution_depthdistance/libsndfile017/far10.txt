@@ -1,0 +1,10 @@
+src/sndfile.c:477
+src/sndfile.c:2022
+src/sndfile.c:522
+src/id3.c:108
+src/GSM610/add.c:173
+src/GSM610/add.c:21
+src/GSM610/gsm610_priv.h:82
+src/GSM610/gsm610_priv.h:179
+src/GSM610/add.c:164
+src/GSM610/add.c:27
