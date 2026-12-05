@@ -1,0 +1,10 @@
+tif_dirwrite.c:424
+tif_dirread.c:3583
+tif_dir.c:180
+tif_dirread.c:5026
+tif_jpeg.c:1517
+tif_dirwrite.c:3303
+tif_lzw.c:363
+tif_dir.c:909
+tif_open.c:72
+tif_lzw.c:591

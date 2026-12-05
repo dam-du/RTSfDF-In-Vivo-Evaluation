@@ -1,0 +1,10 @@
+lvm.c:1139
+lstrlib.c:571
+lparser.c:1331
+lcode.c:1279
+lstate.c:357
+lvm.c:809
+lcode.c:773
+lvm.c:566
+ldebug.c:864
+llex.c:446

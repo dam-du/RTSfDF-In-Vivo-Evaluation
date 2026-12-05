@@ -1,0 +1,10 @@
+lapi.c:875
+lapi.c:628
+lapi.c:728
+lapi.c:312
+lparser.c:1639
+lfunc.c:241
+lstrlib.c:560
+lapi.c:832
+lgc.c:292
+lstrlib.c:1641

@@ -1,0 +1,10 @@
+src/GSM610/gsm610_priv.h:75
+src/htk.c:98
+./src/sfendian.h:241
+./src/common.h:1099
+./src/common.h:1099
+src/sndfile.c:2578
+./src/common.h:980
+src/nms_adpcm.c:639
+src/common.c:1708
+src/ogg_vorbis.c:774

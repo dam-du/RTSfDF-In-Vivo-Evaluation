@@ -1,0 +1,10 @@
+lcode.c:1436
+lauxlib.c:604
+liolib.c:188
+lcode.c:755
+lundump.c:274
+ltable.c:529
+ltm.c:222
+lparser.c:1570
+ldump.c:214
+lcode.c:47

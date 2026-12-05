@@ -1,0 +1,10 @@
+lundump.c:53
+lapi.c:805
+lstate.c:139
+lstrlib.c:1228
+lapi.c:146
+ltable.c:351
+liolib.c:478
+lgc.c:599
+lcode.c:308
+loadlib.c:611

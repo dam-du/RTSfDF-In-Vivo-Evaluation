@@ -50,6 +50,7 @@ cd ../..
 # EXPERIMENT 2
 # magma with diluted titan, where we add decoy on top of the titan target
 cp -r magma experiment2/magma_dilution 
+cp -r e2_scripts/* experiment2/magma_dilution/tools/captain/
 cp e2captainrc experiment2/magma_dilution/tools/captain/captainrc
 
 cd experiment2/magma_dilution
@@ -79,6 +80,7 @@ cd ../..
 # magma with replaced titan, where we replace the titan's target without crafted target
 cp -r magma experiment3/magma_replacement
 cp e3captainrc experiment3/magma_replacement/tools/captain/captainrc
+cp e3_scripts/extract_functions.py experiment3/magma_replacement/tools/captain/
 
 # remove not related bugs
 find experiment3/magma_replacement/targets/libpng/patches/bugs -type f -name '*.patch' ! -name 'PNG003.patch' ! -name 'PNG007.patch' -delete
@@ -86,6 +88,11 @@ find experiment3/magma_replacement/targets/libsndfile/patches/bugs -type f -name
 find experiment3/magma_replacement/targets/libtiff/patches/bugs -type f -name '*.patch' ! -name 'TIF007.patch' ! -name 'TIF012.patch' ! -name 'TIF014.patch' -delete
 find experiment3/magma_replacement/targets/libxml2/patches/bugs -type f -name '*.patch' ! -name 'XML017.patch' -delete
 find experiment3/magma_replacement/targets/lua/patches/bugs -type f -name '*.patch' ! -name 'LUA004.patch' -delete
+
+cd experiment3/magma_replacement/tools/captain
+python3 -m venv .env
+source .env/bin/activate
+pip install mcpp
 
 # titan
 # titannotargets

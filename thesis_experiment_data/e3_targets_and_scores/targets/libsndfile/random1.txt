@@ -1,0 +1,10 @@
+src/aiff.c:399
+src/vox_adpcm.c:372
+src/ALAC/alac_encoder.c:1175
+src/file_io.c:386
+src/GSM610/long_term.c:463
+src/pcm.c:2655
+src/pcm.c:564
+src/pcm.c:1534
+src/nms_adpcm.c:548
+src/common.c:1404

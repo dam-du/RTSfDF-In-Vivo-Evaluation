@@ -1,0 +1,10 @@
+src/aiff.c:399
+src/wav.c:292
+src/ALAC/alac_decoder.c:136
+src/sndfile.c:998
+src/ALAC/dp_dec.c:57
+src/ALAC/dp_enc.c:77
+src/wavlike.c:125
+src/common.c:105
+src/flac.c:167
+src/common.c:564

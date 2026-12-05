@@ -1,0 +1,10 @@
+xmlschemas.c:15381
+xmlschemastypes.c:2245
+parser.c:11208
+relaxng.c:9880
+xpath.c:12957
+HTMLparser.c:5429
+uri.c:1067
+parser.c:9261
+xmlregexp.c:3856
+xmlschemastypes.c:5806

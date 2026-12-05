@@ -1,0 +1,10 @@
+hash.c:1058
+xmlunicode.c:1796
+catalog.c:2741
+tree.c:693
+globals.c:689
+xmlschemas.c:19065
+xmlschemas.c:3537
+xmlschemas.c:7990
+xpath.c:11961
+xmlreader.c:3003

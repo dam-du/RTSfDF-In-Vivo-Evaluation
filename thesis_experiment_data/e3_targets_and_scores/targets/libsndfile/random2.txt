@@ -1,0 +1,10 @@
+src/GSM610/add.c:173
+src/pcm.c:2299
+./src/sfendian.h:192
+src/ogg.c:212
+src/paf.c:759
+./src/common.h:246
+src/pcm.c:487
+src/flac.c:379
+src/double64.c:496
+src/xi.c:273

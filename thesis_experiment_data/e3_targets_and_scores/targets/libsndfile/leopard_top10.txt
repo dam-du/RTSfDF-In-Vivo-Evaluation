@@ -1,0 +1,10 @@
+src/GSM610/gsm_decode.c:13
+src/aiff.c:399
+src/wavlike.c:125
+src/sndfile.c:998
+src/GSM610/gsm_encode.c:12
+src/wav.c:292
+src/sndfile.c:658
+src/common.c:564
+src/rf64.c:180
+src/aiff.c:1210

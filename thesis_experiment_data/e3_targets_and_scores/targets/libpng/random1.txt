@@ -1,0 +1,10 @@
+png.c:3491
+pngrutil.c:1824
+png.c:1115
+pngget.c:415
+png.c:2713
+pngrtran.c:2482
+pngrtran.c:288
+pngrtran.c:971
+pngset.c:431
+pngread.c:1012

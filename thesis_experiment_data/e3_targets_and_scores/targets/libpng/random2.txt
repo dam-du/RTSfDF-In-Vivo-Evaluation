@@ -1,0 +1,10 @@
+pngget.c:63
+png.c:1824
+pngrtran.c:2161
+png.c:388
+pngread.c:1390
+pngrtran.c:40
+pngrutil.c:3969
+contrib/oss-fuzz/libpng_read_fuzzer.cc:60
+pngset.c:1637
+pngrtran.c:224
