@@ -37,7 +37,7 @@ cp -r magma-directed experiment1/magma-directed
 
 # copy the config data we have prepared
 cp e1captainrc_aflaflpptitan experiment1/magma/tools/captain/captainrc
-# TODO add e1captainrc_aflgobeacon
+cp e1captainrc_directed experiment1/magma-directed/tools/captain/captainrc
 
 cd experiment1/magma-directed
 
