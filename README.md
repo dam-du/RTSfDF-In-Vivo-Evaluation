@@ -12,8 +12,6 @@ Revisiting Target Selection for Directed Fuzzing (RTSfD). This project consists 
 
 ## Setup
 
-  
-
 Before running any of the experiments, execute the following command from the project root directory: `bash setup.sh`
 
 This script prepares all three experiments by cloning the required Magma repositories and applying the necessary patches to the targets.
@@ -49,7 +47,6 @@ The targets and their associated decoys are all pre-defined (though of course ca
 3. Once the decoys are all ready, inside `experiment2/magma_dilution/tools/captain/` execute `run.sh` to build and kick off the fuzzing campaigns.
 
 ### Decoy Generation
-
 The decoys used in this experiment are selected on the basis of their function depth with respect to the ground truth (GT). Function depth is measured from the program entry point (LLVMFuzzerTestOneInput or main).
 Alternatively decoys can be picked on the basis of their shortest call graph distance from the GT function. That gives a more direct measure of structural proximity to the GT.
 Both of these measurements can be derived from the LLVM bitcode (the .bc) that's produced when you're building the target as part of a fuzzing campaign. After building the target, a Docker image is available. For example, to access the libpng target:
@@ -76,10 +73,7 @@ The resulting LLVM IR and call graph can be used to identify appropriate decoy f
 
     python3 generate_targets.py libxml2017  
 
-## Dilution Configurations
-
-  
-
+### Dilution Configurations
 For this experiment, decoys are selected based on the following depth criteria, with random selection among eligible candidates:
 
   
@@ -121,13 +115,36 @@ The results are stored in the coresponding project's `results/` directory:
 The depths and distances that are calculated are based on a static call graph analysis and do not necessarily represent the actual calls that are made at runtime. This calculation is adapted / based on [AFLGo distance calculation](https://github.com/aflgo/aflgo/blob/master/distance/distance_calculator/distance.py) . 
   
 
-## [WIP] Experiment 3: Target Selection on Titan
+## Experiment 3: Target Selection on Titan
 
-***This section will be updated......***
-This experiment investigates the effect of different target selection methods on Titan using Magma.
+This experiment looks at the effect of different target selection methods on Titan using Magma. It'builds on the paper _SoK: Where to Fuzz?_ and re-implements their Leopard scoring method, using Crashminer's implementation as a point of reference.
+We consider three target selection methods:
+- **Random:** Three randomly selected sets of K target functions.  
+- **Leopard:** top-K functions ranked by Leopard vulnerability score.  
+- **R-ECOD:** the top-K functions ranked by right-tail ECOD using Leopard's metrics.
 
-It is based on the paper _SoK: Where to Fuzz?_ and aims to reimplement its Leopard scoring function. In addition to Leopard, we implement two alternative target selection methods: ECOD and Random. The objective is to compare the effectiveness of these three target selection methods.
+The aim of this experiment is to compare the performance of these three target selection methods.
 
 To run this experiment:
-1. Execute `e3.sh` to prepare the selected targets.
-2. Once the targets have been prepared, execute `experiment3/magma_replacement/tools/captain/run.sh` to build and launch the fuzzing campaigns.
+1. Navigate to `experiment3/magma_replacement/tools/captain`
+2. Run `python3 extract_functions.py` to build  the original targets, extract its functions, calculate the scores and generate the experiment configurations / variants.
+3. Once the targets have been prepared, just `run.sh` to start the fuzzing campaign
+
+**Notes:**
+- For this experiment K is set to 10 for all methods by default.
+- extract_functions.py will need a Python environment with mcpp installed (for compute server)
+
+## Known Issues and Workarounds
+**Extracting fuzzing results:** After fuzzing, we can use Magma’s `exp2.json` configuration to extract the results. However, this sometimes fails due to permission errors. To address this issue, run the extraction inside a Docker container. Alternatively, you can use a Python 3 script based on `exp2.json`.
+
+**Permission errors when accessing fuzzing data:** To resolve permission issues, adjust the file and directory permissions using the following command
+
+    docker run --rm -v "$(pwd):/host" ubuntu bash -c 'chmod -R o+rwX /host/e1*'
+
+**assuming the data stored inside e1data_afl_24h, e1data_aflgo_8h, etc.)*
+
+**Windows line endings (CRLF):** Some configuration files were edited on Windows. If you encounter errors related to CRLF line endings, convert them to Unix line endings using:
+
+    dos2unix captainrc
+
+**Missing mcpp dependency:** If mcpp is missing, create a new Python 3 virtual environment, activate it, and install the dependency using `pip install mcpp`. The scoring script should then run.
